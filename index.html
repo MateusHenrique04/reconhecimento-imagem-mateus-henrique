@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classificador IA — Mateus Henrique</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg:        #0b0f1a;
+      --surface:   #131929;
+      --border:    #1e2d4a;
+      --accent:    #3b82f6;
+      --accent2:   #06d6a0;
+      --text:      #e8edf5;
+      --muted:     #6b7fa3;
+      --card-glow: 0 0 40px rgba(59,130,246,.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── noise overlay ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── header ── */
+    header {
+      position: relative; z-index: 1;
+      padding: 2.5rem 0 1.5rem;
+      text-align: center;
+    }
+    .logo-badge {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: .35rem 1rem .35rem .6rem;
+      font-size: .75rem;
+      color: var(--accent2);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-bottom: 1.25rem;
+    }
+    .logo-badge span.dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent2);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: .4; transform: scale(.7); }
+    }
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -.02em;
+    }
+    h1 .highlight {
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: .95rem;
+      margin-top: .6rem;
+      font-weight: 300;
+    }
+
+    /* ── main card ── */
+    .glass-card {
+      position: relative; z-index: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1.5rem;
+      box-shadow: var(--card-glow);
+      padding: 2rem;
+      transition: box-shadow .3s;
+    }
+    .glass-card:hover {
+      box-shadow: 0 0 60px rgba(59,130,246,.2);
+    }
+
+    /* ── webcam area ── */
+    #webcam-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 1.1rem;
+      overflow: hidden;
+      background: #0b0f1a;
+      border: 2px solid var(--border);
+      min-height: 220px;
+      transition: border-color .3s;
+    }
+    #webcam-wrapper.active { border-color: var(--accent); }
+
+    #webcam-container canvas {
+      border-radius: 1rem;
+      display: block;
+      width: 100% !important;
+      height: auto !important;
+      max-width: 320px;
+    }
+
+    .cam-placeholder {
+      display: flex; flex-direction: column;
+      align-items: center; gap: .75rem;
+      color: var(--muted);
+      padding: 2.5rem 1rem;
+      text-align: center;
+    }
+    .cam-placeholder i { font-size: 2.5rem; opacity: .4; }
+    .cam-placeholder p  { font-size: .85rem; max-width: 200px; line-height: 1.5; }
+
+    /* ── start button ── */
+    .btn-start {
+      display: inline-flex; align-items: center; gap: .6rem;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: .03em;
+      padding: .85rem 2rem;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent) 0%, #2563eb 100%);
+      color: #fff;
+      box-shadow: 0 4px 24px rgba(59,130,246,.35);
+      transition: transform .15s, box-shadow .15s, opacity .15s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-start::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,.18), transparent);
+      opacity: 0;
+      transition: opacity .2s;
+    }
+    .btn-start:hover::after { opacity: 1; }
+    .btn-start:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(59,130,246,.45); }
+    .btn-start:active { transform: translateY(0); }
+    .btn-start:disabled {
+      opacity: .55; cursor: not-allowed;
+      transform: none; box-shadow: none;
+    }
+    .btn-start .spinner-border { width: 1rem; height: 1rem; border-width: 2px; }
+
+    /* ── section label ── */
+    .section-label {
+      font-family: 'Syne', sans-serif;
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: .85rem;
+    }
+
+    /* ── prediction bars ── */
+    #label-container { display: flex; flex-direction: column; gap: 1rem; }
+
+    .prediction-item {}
+    .prediction-header {
+      display: flex; justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: .45rem;
+    }
+    .prediction-name {
+      font-size: .875rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .prediction-pct {
+      font-family: 'Syne', sans-serif;
+      font-size: .875rem;
+      font-weight: 700;
+      color: var(--accent2);
+      min-width: 3rem;
+      text-align: right;
+    }
+
+    .bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.07);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      width: 0%;
+      transition: width .35s cubic-bezier(.4,0,.2,1), background .35s;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+    .bar-fill.dominant {
+      background: linear-gradient(90deg, var(--accent2), #00f5a0);
+      box-shadow: 0 0 10px rgba(6,214,160,.5);
+    }
+
+    /* ── status badge ── */
+    .status-row {
+      display: flex; align-items: center; gap: .5rem;
+      font-size: .78rem;
+      color: var(--muted);
+    }
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+    .status-dot.running {
+      background: var(--accent2);
+      animation: pulse 1.5s infinite;
+    }
+
+    /* ── footer ── */
+    footer {
+      position: relative; z-index: 1;
+      text-align: center;
+      padding: 2rem 0 1.5rem;
+      color: var(--muted);
+      font-size: .8rem;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* ── divider ── */
+    hr.fancy {
+      border: none;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+      margin: 1.5rem 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container py-4" style="max-width:780px; position:relative; z-index:1;">
+
+  <!-- ── HEADER ── -->
+  <header>
+    <div class="logo-badge">
+      <span class="dot"></span>
+      Teachable Machine · TensorFlow.js
+    </div>
+    <h1>Classificador de <span class="highlight">Imagem</span><br>em Tempo Real</h1>
+    <p class="subtitle">por Mateus Henrique Silva Souza</p>
+  </header>
+
+  <!-- ── MAIN CARD ── -->
+  <div class="glass-card">
+
+    <div class="row g-4">
+
+      <!-- ── WEBCAM COLUMN ── -->
+      <div class="col-12 col-md-6">
+        <p class="section-label"><i class="bi bi-camera-video me-1"></i>Câmera ao vivo</p>
+
+        <div id="webcam-wrapper">
+          <div id="cam-placeholder" class="cam-placeholder">
+            <i class="bi bi-camera-video-off"></i>
+            <p>Clique em <strong>Iniciar Câmera</strong> para ativar a classificação</p>
+          </div>
+          <div id="webcam-container"></div>
+        </div>
+
+        <hr class="fancy" />
+
+        <!-- STATUS -->
+        <div class="status-row mb-3">
+          <span id="status-dot" class="status-dot"></span>
+          <span id="status-text">Aguardando início…</span>
+        </div>
+
+        <!-- BUTTON -->
+        <div class="d-grid">
+          <button id="start-btn" class="btn-start" onclick="init()">
+            <i class="bi bi-camera-video-fill" id="btn-icon"></i>
+            <span id="btn-label">Iniciar Câmera</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ── PREDICTIONS COLUMN ── -->
+      <div class="col-12 col-md-6">
+        <p class="section-label"><i class="bi bi-bar-chart-line me-1"></i>Correspondências</p>
+
+        <div id="label-container">
+          <!-- itens inseridos dinamicamente -->
+          <div class="cam-placeholder" style="padding:1.5rem 0; min-height:auto;">
+            <i class="bi bi-activity" style="font-size:2rem;"></i>
+            <p>As classes aparecerão aqui após o início</p>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /row -->
+  </div><!-- /glass-card -->
+
+  <!-- FOOTER -->
+  <footer>
+    Powered by
+    <a href="https://teachablemachine.withgoogle.com/" target="_blank">Google Teachable Machine</a>
+    &amp;
+    <a href="https://www.tensorflow.org/js" target="_blank">TensorFlow.js</a>
+  </footer>
+
+</div><!-- /container -->
+
+<!-- ── SCRIPTS ── -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<script>
+  const URL = "https://teachablemachine.withgoogle.com/models/g1T4RM_g5/";
+  let model, webcam, maxPredictions;
+  let started = false;
+
+  const startBtn    = document.getElementById('start-btn');
+  const btnIcon     = document.getElementById('btn-icon');
+  const btnLabel    = document.getElementById('btn-label');
+  const statusDot   = document.getElementById('status-dot');
+  const statusText  = document.getElementById('status-text');
+  const webcamWrap  = document.getElementById('webcam-wrapper');
+  const placeholder = document.getElementById('cam-placeholder');
+  const labelCont   = document.getElementById('label-container');
+
+  async function init() {
+    if (started) return;
+    started = true;
+
+    // loading state
+    startBtn.disabled = true;
+    btnIcon.className  = '';
+    btnLabel.innerHTML = '<span class="spinner-border" role="status"></span> Carregando modelo…';
+    statusDot.className  = 'status-dot';
+    statusText.textContent = 'Carregando modelo de IA…';
+
+    try {
+      model = await tmImage.load(URL + "model.json", URL + "metadata.json");
+      maxPredictions = model.getTotalClasses();
+
+      statusText.textContent = 'Acessando câmera…';
+
+      webcam = new tmImage.Webcam(320, 320, true);
+      await webcam.setup();
+      await webcam.play();
+
+      placeholder.style.display = 'none';
+      webcamWrap.classList.add('active');
+      document.getElementById('webcam-container').appendChild(webcam.canvas);
+
+      // build prediction bars
+      labelCont.innerHTML = '';
+      for (let i = 0; i < maxPredictions; i++) {
+        const item = document.createElement('div');
+        item.className = 'prediction-item';
+        item.innerHTML = `
+          <div class="prediction-header">
+            <span class="prediction-name" id="name-${i}">Classe ${i + 1}</span>
+            <span class="prediction-pct" id="pct-${i}">0%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="bar-${i}"></div>
+          </div>`;
+        labelCont.appendChild(item);
+      }
+
+      statusDot.className  = 'status-dot running';
+      statusText.textContent = 'Classificando em tempo real…';
+
+      btnIcon.className  = 'bi bi-camera-video-fill';
+      btnLabel.textContent = 'Câmera ativa';
+
+      window.requestAnimationFrame(loop);
+
+    } catch (err) {
+      console.error(err);
+      started = false;
+      startBtn.disabled = false;
+      btnIcon.className  = 'bi bi-exclamation-triangle-fill';
+      btnLabel.textContent = 'Erro — tentar novamente';
+      statusText.textContent = 'Falha ao iniciar. Verifique as permissões.';
+    }
+  }
+
+  async function loop() {
+    webcam.update();
+    await predict();
+    window.requestAnimationFrame(loop);
+  }
+
+  async function predict() {
+    const prediction = await model.predict(webcam.canvas);
+
+    // find dominant
+    let maxIdx = 0;
+    prediction.forEach((p, i) => {
+      if (p.probability > prediction[maxIdx].probability) maxIdx = i;
+    });
+
+    for (let i = 0; i < maxPredictions; i++) {
+      const p   = prediction[i];
+      const pct = Math.round(p.probability * 100);
+      const bar = document.getElementById(`bar-${i}`);
+      const pctEl = document.getElementById(`pct-${i}`);
+      const nameEl = document.getElementById(`name-${i}`);
+
+      if (nameEl) nameEl.textContent = p.className;
+      if (pctEl)  pctEl.textContent  = pct + '%';
+      if (bar) {
+        bar.style.width = pct + '%';
+        bar.classList.toggle('dominant', i === maxIdx && pct > 30);
+      }
+    }
+  }
+</script>
+</body>
+</html>
